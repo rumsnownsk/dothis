@@ -46,7 +46,7 @@ jobs:
 
       - name: Deploy to Server
         run: |
-          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
+            ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
             cd /home/rum/dothis
             git pull origin main
             docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }}
@@ -56,4 +56,4 @@ jobs:
             docker compose exec -T web python manage.py migrate --noinput
             docker rmi ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} || true
             docker image prune -f
-          EOF          
+            EOF          
