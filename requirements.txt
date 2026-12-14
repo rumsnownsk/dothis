@@ -1,0 +1,14 @@
+asgiref==3.13.0
+dj-database-url==3.1.2
+dj-email-url==1.0.6
+Django==6.1.4
+django-cache-url==3.4.6
+djangorestframework==3.18.3
+environs==15.3.0
+gunicorn==27.0.1
+marshmallow==4.4.0
+psycopg2-binary==2.9.13
+python-dotenv==1.2.4
+sqlparse==0.6.1
+transliterate==1.10.2
+pillow==13.0.0
