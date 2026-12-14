@@ -1,0 +1,59 @@
+name: Django CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  ssh-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test SSH connection to VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_CONNECT_TO_VPS }}
+          script: |
+            echo "Connection with VPS is OK"
+            whoami
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Log in to Docker hub
+        run: echo ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }} | docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} --password-stdin
+
+      - name: Build Docker image
+        run: docker build -t ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} .
+
+      - name: Push Docker image to Docker Hub
+        run: docker push ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Set up SSH
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_CONNECT_TO_VPS }}
+
+      - name: Deploy to Server
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
+            cd /home/rum/dothis
+            git pull origin main
+            docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }}
+            docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} dothis-web
+            docker compose up -d --no-deps web
+            
+            docker compose exec -T web python manage.py migrate --noinput
+            docker rmi ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} || true
+            docker image prune -f
+          EOF          
