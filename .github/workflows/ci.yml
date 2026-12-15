@@ -56,6 +56,7 @@ jobs:
             docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
             docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T web python manage.py migrate --noinput
             
-            docker rmi ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} || true
-            docker image prune -f
+            docker container prune -f
+            docker image prune -a -f
+            docker builder prune -f
             EOF          
