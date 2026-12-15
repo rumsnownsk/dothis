@@ -1,13 +1,12 @@
 services:
   web:
+    build: .
     image: dothis-web
     env_file: .env
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
       - logs_volume:/app/logs
-    expose:
-      - "8000"
     depends_on:
       db:
         condition: service_healthy
@@ -17,27 +16,14 @@ services:
   nginx:
     build:
       context: ./nginx
-    ports:
-      - "80:80"
-      - "443:443"
     volumes:
       - ./nginx/default.conf:/etc/nginx/nginx.conf:ro
-      - ./certbot/www:/var/www/certbot
-      - /etc/letsencrypt:/etc/letsencrypt:ro
-      - static_volume:/app/staticfiles
-      - media_volume:/app/media
+      - static_volume:/app/staticfiles:ro
+      - media_volume:/app/media:ro
       - logs_volume:/app/logs
     depends_on:
       - web
-    command: '/bin/sh -c "while :; do sleep 12h & wait $${!}; nginx -s reload; done & nginx -g \"daemon off;\""'
     restart: unless-stopped
-
-  certbot:
-    image: certbot/certbot
-    volumes:
-      - /etc/letsencrypt:/etc/letsencrypt
-      - ./certbot/www:/var/www/certbot
-    entrypoint: '/bin/sh -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot; sleep 12h & wait $${!}; done"'
 
   db:
     image: postgres:16
