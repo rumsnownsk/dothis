@@ -51,7 +51,7 @@ jobs:
             git pull origin main
             docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }}
             docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} dothis-web
-            docker compose up -d --no-deps web
+            docker compose up -d
             
             docker compose exec -T web python manage.py migrate --noinput
             docker rmi ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} || true
