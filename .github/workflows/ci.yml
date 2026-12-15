@@ -53,6 +53,8 @@ jobs:
             git pull origin main
             docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }}
             docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} dothis-web
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml build nginx
+
             docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
             docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T web python manage.py migrate --noinput
             
