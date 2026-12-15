@@ -14,7 +14,7 @@ services:
       - traefik.http.routers.dothis.entrypoints=websecure
       - traefik.http.routers.dothis.tls.certresolver=le
       - traefik.http.services.dothis.loadbalancer.server.port=80
-
+      - traefik.docker.network=traefik-net
   db:
     restart: unless-stopped
 
