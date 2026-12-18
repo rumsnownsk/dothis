@@ -19,4 +19,4 @@ RUN mkdir -p /app/logs && chmod -R 755 /app/logs
 
 EXPOSE 8000
 
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--threads", "2", "--timeout", "120", "--max-requests", "500", "--max-requests-jitter", "50"]

@@ -1,10 +1,9 @@
 services:
   web:
-    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
-    restart: unless-stopped
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 2 --timeout 120"
+    ports: !override []
 
   nginx:
-    restart: unless-stopped
     networks:
       - default
       - traefik-net
@@ -15,8 +14,6 @@ services:
       - traefik.http.routers.dothis.tls.certresolver=le
       - traefik.http.services.dothis.loadbalancer.server.port=80
       - traefik.docker.network=traefik-net
-  db:
-    restart: unless-stopped
 
 networks:
   traefik-net:
