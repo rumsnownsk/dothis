@@ -13,9 +13,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p /app/staticfiles && chmod -R 755 /app/staticfiles
-RUN mkdir -p /app/static && chmod -R 755 /app/static
-RUN mkdir -p /app/logs && chmod -R 755 /app/logs
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+ENTRYPOINT ["bash", "/app/entrypoint.sh"]
+
+RUN mkdir -p /app/staticfiles /app/static /app/logs  \
+    && chmod -R 755 /app/staticfiles /app/static /app/logs
 
 EXPOSE 8000
 

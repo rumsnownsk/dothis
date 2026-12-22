@@ -62,7 +62,7 @@ jobs:
             docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} dothis-web
             
             docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:${{ github.sha }}
-            docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:${{ github.sha }} lms-nginx
+            docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:${{ github.sha }} dothis-nginx
             
             docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
           EOF
@@ -71,9 +71,7 @@ jobs:
         if: always()
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
-          docker container prune -f
-          docker image prune -a -f
-          docker builder prune -f
-          docker system df
-          df -h
+            docker builder prune -f -a
+            docker system df
+            df -h
           EOF

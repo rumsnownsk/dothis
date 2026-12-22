@@ -4,19 +4,20 @@ services:
     image: dothis-web
     env_file: .env
     environment:
-      DATABASE_HOST: db
+      DATABASE_HOST: postgres-shared
       REDIS_HOST: redis
+      DUMP_SQL: /app/dothis.sql
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
       - logs_volume:/app/logs
-    depends_on:
-      db:
-        condition: service_healthy
+      - ./dothis.sql:/app/dothis.sql:ro
     restart: unless-stopped
     command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
     ports:
       - "8000:8000"
+    networks:
+      - shared-net
 
   nginx:
     image: dothis-nginx
@@ -30,19 +31,15 @@ services:
     depends_on:
       - web
     restart: unless-stopped
-
-  db:
-    image: postgres:16
-    env_file: .env
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
-      interval: 5s
-      retries: 5
+    networks:
+      - shared-net
 
 volumes:
-  pg_data:
   static_volume:
   media_volume:
   logs_volume:
+
+networks:
+  shared-net:
+    external: true
+    name: shared-net
