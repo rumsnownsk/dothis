@@ -17,7 +17,12 @@ services:
     ports:
       - "8000:8000"
     networks:
-      - shared-net
+      default:
+        aliases:
+          - dothis-web
+      shared-net:
+        aliases:
+          - dothis-web
 
   nginx:
     image: dothis-nginx
