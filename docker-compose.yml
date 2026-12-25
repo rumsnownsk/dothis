@@ -39,6 +39,12 @@ services:
     networks:
       - shared-net
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - shared-net
+
 volumes:
   static_volume:
   media_volume:

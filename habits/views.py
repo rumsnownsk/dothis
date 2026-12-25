@@ -1,4 +1,4 @@
-from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
+from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView, ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from habits.models import Habit
 from habits.paginations import HabitPagination
@@ -22,3 +22,12 @@ class HabitRetrieveUpdateDestroyAPIView(RetrieveUpdateDestroyAPIView):
     serializer_class = HabitSerializer
     permission_classes = (IsAuthenticated, IsOwnerOrReadOnly)
     queryset = Habit.objects.all()
+
+
+class HabitPublicListAPIView(ListAPIView):
+    serializer_class = HabitSerializer
+    permission_classes = (IsAuthenticated,)
+    pagination_class = HabitPagination
+
+    def get_queryset(self):
+        return Habit.objects.filter(is_public=True)

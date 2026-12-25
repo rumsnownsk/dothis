@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.core.validators import MaxValueValidator
 from django.db import models
 from .validators import (
     validate_execution_time,
@@ -41,11 +40,11 @@ class Habit(models.Model):
         verbose_name="связанная привычка",
         help_text="Приятная привычка, следующая за полезной"
     )
-    periodicity = models.PositiveSmallIntegerField(
-        default=1,
+    periodicity = models.PositiveIntegerField(
+        default=3600,
         validators=[validate_periodicity],
-        verbose_name="Периодичность (дни)",
-        help_text="Периодичность выполнения в днях (1–7), по умолчанию ежедневная",
+        verbose_name="Периодичность (в секундах)",
+        help_text="Периодичность выполнения в секундах (по умолчанию - 1 час)",
     )
     reward = models.CharField(
         max_length=255, blank=True, null=True, verbose_name="Вознаграждение"
@@ -57,6 +56,14 @@ class Habit(models.Model):
     )
     is_public = models.BooleanField(
         default=False, verbose_name="Публичная", help_text="Показывать другим пользователям"
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Дата создания",
+    )
+    updated_at = models.DateTimeField(
+        auto_now=True,
+        verbose_name="Дата изменения",
     )
 
     class Meta:
@@ -73,13 +80,19 @@ class Habit(models.Model):
         )
         validate_related_is_pleasant(self.related_habit)
         validate_pleasant_has_no_reward(
-            {"is_pleasant": self.is_pleasant, "related_habit": self.related_habit,
-             "reward": self.reward}
+            {
+                "is_pleasant": self.is_pleasant,
+                "related_habit": self.related_habit,
+                "reward": self.reward
+            }
         )
 
     def save(self, *args, **kwargs):
         self.full_clean()  # чистка и при программном сохранении
         super().save(*args, **kwargs)
 
+    @property
+    def next_run_anchor(self):
+        """Время первых напоминаний в сутки: 08:00, 12:48, 17:36 и далее каждые periodicity."""
 
 

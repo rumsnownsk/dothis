@@ -114,11 +114,11 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "ru-RU"
 
-TIME_ZONE = 'UTC'
-
+TIME_ZONE = "Asia/Novosibirsk"
 USE_I18N = True
+USE_L10N = True
 
 USE_TZ = True
 
@@ -166,3 +166,19 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     "UPDATE_LAST_LOGIN": True,
 }
+
+
+REDIS_HOST = os.getenv("REDIS_HOST", "redis")
+REDIS_PORT = os.getenv("REDIS_PORT", "6379")
+REDIS_DB_CELERY = os.getenv("REDIS_DB_CELERY", "0")  # база для очереди
+REDIS_DB_RESULTS = os.getenv("REDIS_DB_RESULTS", "1")  # база для результатов
+REDIS_DB_CACHE = os.getenv("REDIS_DB_CACHE", "2")  # база для кэша
+
+CELERY_BROKER_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB_CELERY}"
+CELERY_TIMEZONE = TIME_ZONE
+
+
+
+
+
+

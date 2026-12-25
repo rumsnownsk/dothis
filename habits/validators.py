@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
+DAY = 60 * 60 * 24          # 86400
+WEEK = DAY * 7              # 604800
 
 def validate_execution_time(value):
     """Время выполнения не больше 120 секунд (2 минуты)."""
@@ -12,9 +14,9 @@ def validate_execution_time(value):
 
 def validate_periodicity(value):
     """Привычку нельзя выполнять реже, чем 1 раз в 7 дней."""
-    if value < 1 or value > 7:
+    if not  60 <= value <= WEEK:
         raise ValidationError(
-            "Периодичность должна быть от 1 до 7 дней: привычку нужно выполнять хотя бы раз в неделю."
+            "Интервал должен быть от 60 секунд до 7 дней (604800 секунд)."
         )
 
 

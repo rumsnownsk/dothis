@@ -13,3 +13,5 @@ sqlparse==0.6.1
 transliterate==1.10.2
 pillow==13.0.0
 djangorestframework_simplejwt==5.5.1
+celery[redis]==5.4.0
+redis==5.0.8

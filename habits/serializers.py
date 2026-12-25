@@ -4,7 +4,7 @@ from habits.models import Habit
 from .validators import (
     validate_reward_or_related,
     validate_pleasant_has_no_reward,
-    validate_related_is_pleasant,
+    validate_related_is_pleasant, validate_periodicity,
 )
 
 
@@ -18,6 +18,7 @@ class HabitSerializer(serializers.ModelSerializer):
         allow_null=True,
         validators=[validate_related_is_pleasant],
     )
+    periodicity = serializers.IntegerField(validators=[validate_periodicity])
 
     class Meta:
         model = Habit
@@ -26,7 +27,8 @@ class HabitSerializer(serializers.ModelSerializer):
             "periodicity", "is_pleasant", "related_habit", "related_habit_id",
             "reward", "is_public",
         )
-        validators = [  # объявление на уровне всего сериализатора
+        # указываем возможные Валидации на уровне всего сериализатора
+        validators = [
             validate_reward_or_related,
             validate_pleasant_has_no_reward,
         ]
