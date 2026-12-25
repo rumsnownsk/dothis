@@ -1,0 +1,85 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator
+from django.db import models
+from .validators import (
+    validate_execution_time,
+    validate_periodicity,
+    validate_reward_or_related,
+    validate_related_is_pleasant,
+    validate_pleasant_has_no_reward,
+)
+
+
+class Habit(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="habits",
+        help_text="Указать владельца",
+        verbose_name="Владелец"
+    )
+    place = models.CharField(
+        max_length=255, verbose_name="Место", help_text="Место выполнения привычки"
+    )
+    time = models.TimeField(
+        verbose_name="Время", help_text="Время, когда выполнять привычку"
+    )
+    action = models.CharField(
+        max_length=255, verbose_name="Действие", help_text="Что делать"
+    )
+    is_pleasant = models.BooleanField(
+        default=False, verbose_name="Признак приятной привычки", help_text="True — приятная (вознаграждение), False — полезная",
+    )
+    related_habit = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="related_to",
+        verbose_name="связанная привычка",
+        help_text="Приятная привычка, следующая за полезной"
+    )
+    periodicity = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[validate_periodicity],
+        verbose_name="Периодичность (дни)",
+        help_text="Периодичность выполнения в днях (1–7), по умолчанию ежедневная",
+    )
+    reward = models.CharField(
+        max_length=255, blank=True, null=True, verbose_name="Вознаграждение"
+    )
+    execution_time = models.PositiveSmallIntegerField(
+        validators=[validate_execution_time],
+        verbose_name="Время на выполнение (сек)",
+        help_text="He больше 2 минут"
+    )
+    is_public = models.BooleanField(
+        default=False, verbose_name="Публичная", help_text="Показывать другим пользователям"
+    )
+
+    class Meta:
+        verbose_name = "Привычка"
+        verbose_name_plural = "Привычки"
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"Я буду {self.action} в {self.time} в {self.place}"
+
+    def clean(self):
+        validate_reward_or_related(
+            {"related_habit": self.related_habit, "reward": self.reward}
+        )
+        validate_related_is_pleasant(self.related_habit)
+        validate_pleasant_has_no_reward(
+            {"is_pleasant": self.is_pleasant, "related_habit": self.related_habit,
+             "reward": self.reward}
+        )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()  # чистка и при программном сохранении
+        super().save(*args, **kwargs)
+
+
+
