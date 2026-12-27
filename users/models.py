@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.db.models.functions import Lower
 
+
 class UserManager(BaseUserManager):
     """Менеджер пользователя, где username не нужен — только email."""
 

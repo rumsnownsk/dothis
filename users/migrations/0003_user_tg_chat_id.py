@@ -6,13 +6,19 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0002_user_unique_email_ci_user_unique_username_ci'),
+        ("users", "0002_user_unique_email_ci_user_unique_username_ci"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='tg_chat_id',
-            field=models.CharField(blank=True, default='', help_text='Telegram chat ID для отправки напоминаний', max_length=50, verbose_name='Телеграм chat-id'),
+            model_name="user",
+            name="tg_chat_id",
+            field=models.CharField(
+                blank=True,
+                default="",
+                help_text="Telegram chat ID для отправки напоминаний",
+                max_length=50,
+                verbose_name="Телеграм chat-id",
+            ),
         ),
     ]

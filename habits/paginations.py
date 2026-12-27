@@ -9,6 +9,7 @@ class HabitPagination(PageNumberPagination):
     переопределить его query-параметром page_size (не больше
     settings.MAX_PAGE_SIZE).
     """
+
     page_size = settings.PAGE_SIZE
     page_size_query_param = "page_size"  # кол-во сущностей на странице
     max_page_size = settings.MAX_PAGE_SIZE

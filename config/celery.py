@@ -1,4 +1,5 @@
 import os
+
 from celery import Celery
 from celery.schedules import crontab
 
@@ -11,7 +12,7 @@ app.autodiscover_tasks()
 app.conf.beat_schedule = {
     "send-due-reminders": {
         "task": "habits.tasks.send_due_reminders",
-        # "schedule": crontab(minute="*"),  # каждую минуту
-        "schedule": 20.0,  # каждую минуту
+        "schedule": crontab(minute="*"),  # каждую минуту
+        # "schedule": 20.0,  # каждую минуту
     },
 }

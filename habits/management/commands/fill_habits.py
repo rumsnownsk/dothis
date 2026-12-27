@@ -1,10 +1,10 @@
 import random
-from datetime import timedelta, time as dtime
+from datetime import time as dtime
 
 from django.core.management.base import BaseCommand
 
-from users.models import User
 from habits.models import Habit
+from users.models import User
 
 ACTIONS = [
     ("пробегать 2 км вокруг квартала", "Парк «Сосновый бор»", False),
@@ -35,7 +35,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         users = list(User.objects.all())
         if not users:
-            self.stdout.write(self.style.ERROR("Нет пользователей — сначала создайте их"))
+            self.stdout.write(
+                self.style.ERROR("Нет пользователей — сначала создайте их")
+            )
             return
 
         for _ in range(options["count"]):
@@ -56,9 +58,14 @@ class Command(BaseCommand):
                 if random.random() < 0.5:
                     pleasant = random.choice(PLEASANT)
                     pleasant_habit, _ = Habit.objects.get_or_create(
-                        user=user, action=pleasant[0],
-                        defaults={"place": pleasant[1], "time": habit.time,
-                                  "is_pleasant": True, "execution_time": 60},
+                        user=user,
+                        action=pleasant[0],
+                        defaults={
+                            "place": pleasant[1],
+                            "time": habit.time,
+                            "is_pleasant": True,
+                            "execution_time": 60,
+                        },
                     )
                     habit.related_habit = pleasant_habit
                 else:

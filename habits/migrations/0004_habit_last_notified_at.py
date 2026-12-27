@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('habits', '0003_habit_created_at_habit_updated_at_and_more'),
+        ("habits", "0003_habit_created_at_habit_updated_at_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='habit',
-            name='last_notified_at',
+            model_name="habit",
+            name="last_notified_at",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

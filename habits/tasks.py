@@ -1,28 +1,30 @@
 import logging
+from datetime import timedelta
+
 import requests
 from celery import shared_task
 from django.core.mail import send_mail
 from django.utils import timezone
-from habits.models import Habit
-from datetime import timedelta
 
-from config.settings import TELEGRAM_URL, TELEGRAM_TOKEN
+from config.settings import TELEGRAM_TOKEN, TELEGRAM_URL
+from habits.models import Habit
 
 logger = logging.getLogger(__name__)
+
 
 @shared_task
 def send_reminder_email(habit_id: int):
     """Отправить email-напоминание о привычке.
 
-        Загружает привычку по id и отправляет письмо, если у неё включена
-        рассылка (is_send_email) и у владельца заполнен email.
+    Загружает привычку по id и отправляет письмо, если у неё включена
+    рассылка (is_send_email) и у владельца заполнен email.
 
-        Args:
-            habit_id (int): идентификатор привычки из таблицы habits.
+    Args:
+        habit_id (int): идентификатор привычки из таблицы habits.
 
-        Returns:
-            str: человекочитаемый итог — куда ушло письмо либо почему не ушло.
-        """
+    Returns:
+        str: человекочитаемый итог — куда ушло письмо либо почему не ушло.
+    """
     habit = Habit.objects.get(id=habit_id)
     if habit.is_send_email and habit.user and habit.user.email:
         logger.info(
@@ -45,6 +47,7 @@ def send_reminder_email(habit_id: int):
     )
     return "Напоминание не помечено для отправки на почту"
 
+
 @shared_task
 def send_reminder_telegram(chat_id, action):
     """Отправить напоминание в Telegram.
@@ -60,13 +63,13 @@ def send_reminder_telegram(chat_id, action):
     Returns:
         None: результат пишется в лог, а не возвращается.
     """
-    params = {
-        'text': action,
-        'chat_id': chat_id
-    }
+    params = {"text": action, "chat_id": chat_id}
 
-    response = requests.get(f"{TELEGRAM_URL}{TELEGRAM_TOKEN}/sendMessage", params=params, timeout=10)
+    response = requests.get(
+        f"{TELEGRAM_URL}{TELEGRAM_TOKEN}/sendMessage", params=params, timeout=10
+    )
     logger.info("Ответ Telegram: %s", response.text)
+
 
 @shared_task
 def send_due_reminders():
@@ -107,6 +110,8 @@ def send_due_reminders():
         try:
             habit.save(update_fields=["last_notified_at"])
         except Exception:
-            logger.exception("Не смог сохранить last_notified_at для habit %s", habit.id)
+            logger.exception(
+                "Не смог сохранить last_notified_at для habit %s", habit.id
+            )
 
     return f"Проверено {now.strftime('%d-%m-%Y')} {now:%H:%M}"

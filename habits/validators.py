@@ -1,20 +1,19 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
-DAY = 60 * 60 * 24          # 86400
-WEEK = DAY * 7              # 604800
+DAY = 60 * 60 * 24  # 86400
+WEEK = DAY * 7  # 604800
+
 
 def validate_execution_time(value):
     """Время выполнения не больше 120 секунд (2 минуты)."""
     if value > settings.MAX_EXECUTION_TIME:
-        raise ValidationError(
-            "Время на выполнение не может быть больше 120 секунд."
-        )
+        raise ValidationError("Время на выполнение не может быть больше 120 секунд.")
 
 
 def validate_periodicity(value):
     """Привычку нельзя выполнять реже, чем 1 раз в 7 дней."""
-    if not  60 <= value <= WEEK:
+    if not 60 <= value <= WEEK:
         raise ValidationError(
             "Интервал должен быть от 60 секунд до 7 дней (604800 секунд)."
         )
@@ -26,7 +25,9 @@ def validate_reward_or_related(attrs):
     либо приятной привычкой (related_habit), либо текстовым вознаграждением (reward).
     """
     if attrs.get("reward") and attrs.get("related_habit"):
-        raise ValidationError("Нельзя одновременно указывать вознаграждение и связанную привычку.")
+        raise ValidationError(
+            "Нельзя одновременно указывать вознаграждение и связанную привычку."
+        )
 
 
 def validate_related_is_pleasant(value):
@@ -41,4 +42,6 @@ def validate_pleasant_has_no_reward(attrs):
         if attrs.get("reward"):
             raise ValidationError("У приятной привычки не может быть вознаграждения.")
         if attrs.get("related_habit"):
-            raise ValidationError("У приятной привычки не может быть связанной привычки.")
+            raise ValidationError(
+                "У приятной привычки не может быть связанной привычки."
+            )

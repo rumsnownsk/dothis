@@ -1,10 +1,9 @@
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.views import TokenObtainPairView
-from .permissions import IsNotAuthenticated
 
+from .permissions import IsNotAuthenticated
 from .serializers import RegisterSerializer, UserSerializer
-from users.models import User
 
 
 class UserRegisterAPIView(generics.CreateAPIView):
@@ -20,12 +19,14 @@ class UserRegisterAPIView(generics.CreateAPIView):
         400: ошибки валидации (неверный формат email, слабый пароль,
             пользователь уже существует).
     """
+
     serializer_class = RegisterSerializer
     # queryset = User.objects.all()
-    permission_classes=(AllowAny,)
+    permission_classes = (AllowAny,)
 
     def post(self, request, *args, **kwargs):
         return super().post(request, *args, **kwargs)
+
 
 class LoginView(TokenObtainPairView):
     """POST /api/users/login/: получение JWT-токенов по учётным данным.
@@ -45,7 +46,9 @@ class LoginView(TokenObtainPairView):
     Доступ только для неавторизованных (IsNotAuthenticated): уже вошедшему
     пользователю логиниться заново незачем.
     """
+
     permission_classes = (IsNotAuthenticated,)
+
 
 class UserCurrentAPIView(generics.RetrieveAPIView):
     """GET /api/users/current/: данные текущего авторизованного пользователя.
@@ -56,6 +59,7 @@ class UserCurrentAPIView(generics.RetrieveAPIView):
         200: данные текущего пользователя (UserSerializer).
         401: запрос без аутентификации.
     """
+
     serializer_class = UserSerializer
     permission_classes = (IsAuthenticated,)
 

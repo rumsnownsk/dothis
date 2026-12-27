@@ -1,8 +1,13 @@
-from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView, ListAPIView
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.generics import (
+    ListAPIView,
+    ListCreateAPIView,
+    RetrieveUpdateDestroyAPIView,
+)
+from rest_framework.permissions import IsAuthenticated
+
 from habits.models import Habit
 from habits.paginations import HabitPagination
-from habits.permissions import IsOwnerOrReadOnly
+from habits.permissions import IsAuthenticatedForWrite, IsOwnerOrReadOnly
 from habits.serializers import HabitSerializer
 
 
@@ -34,8 +39,10 @@ class HabitListCreateAPIView(ListCreateAPIView):
         401: запрос без аутентификации запрещен (AllowAny относится только к
             чтению списка).
     """
+
+    queryset = Habit.objects.all()
     serializer_class = HabitSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (IsAuthenticatedForWrite,)
     pagination_class = HabitPagination
 
     def get_queryset(self):
@@ -65,6 +72,7 @@ class HabitRetrieveUpdateDestroyAPIView(RetrieveUpdateDestroyAPIView):
         403: привычка чужая — доступ только на чтение.
         404: привычка не найдена.
     """
+
     serializer_class = HabitSerializer
     permission_classes = (IsAuthenticated, IsOwnerOrReadOnly)
     queryset = Habit.objects.all()
@@ -85,6 +93,7 @@ class HabitPublicListAPIView(ListAPIView):
         200: страница публичных привычек (HabitSerializer) с пагинацией.
         401: пользователь не авторизован.
     """
+
     serializer_class = HabitSerializer
     permission_classes = (IsAuthenticated,)
     pagination_class = HabitPagination

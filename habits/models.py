@@ -1,11 +1,12 @@
 from django.conf import settings
 from django.db import models
+
 from .validators import (
     validate_execution_time,
     validate_periodicity,
-    validate_reward_or_related,
-    validate_related_is_pleasant,
     validate_pleasant_has_no_reward,
+    validate_related_is_pleasant,
+    validate_reward_or_related,
 )
 
 
@@ -66,6 +67,7 @@ class Habit(models.Model):
 
     Порядок по умолчанию: по id.
     """
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -73,7 +75,7 @@ class Habit(models.Model):
         null=True,
         related_name="habits",
         help_text="Указать владельца",
-        verbose_name="Владелец"
+        verbose_name="Владелец",
     )
     place = models.CharField(
         max_length=255, verbose_name="Место", help_text="Место выполнения привычки"
@@ -85,7 +87,9 @@ class Habit(models.Model):
         max_length=255, verbose_name="Действие", help_text="Что делать"
     )
     is_pleasant = models.BooleanField(
-        default=False, verbose_name="Признак приятной привычки", help_text="True — приятная (вознаграждение), False — полезная",
+        default=False,
+        verbose_name="Признак приятной привычки",
+        help_text="True — приятная (вознаграждение), False — полезная",
     )
     related_habit = models.ForeignKey(
         "self",
@@ -94,7 +98,7 @@ class Habit(models.Model):
         null=True,
         related_name="related_to",
         verbose_name="связанная привычка",
-        help_text="Приятная привычка, следующая за полезной"
+        help_text="Приятная привычка, следующая за полезной",
     )
     periodicity = models.PositiveIntegerField(
         default=3600,
@@ -108,14 +112,18 @@ class Habit(models.Model):
     execution_time = models.PositiveSmallIntegerField(
         validators=[validate_execution_time],
         verbose_name="Время на выполнение (сек)",
-        help_text="He больше 2 минут"
+        help_text="He больше 2 минут",
     )
     last_notified_at = models.DateTimeField(null=True, blank=True)
     is_public = models.BooleanField(
-        default=False, verbose_name="Публичная?", help_text="Показывать другим пользователям"
+        default=False,
+        verbose_name="Публичная?",
+        help_text="Показывать другим пользователям",
     )
     is_send_email = models.BooleanField(
-        default=False, verbose_name="Отправлять на почту?", help_text="Отправлять ли на почту"
+        default=False,
+        verbose_name="Отправлять на почту?",
+        help_text="Отправлять ли на почту",
     )
     created_at = models.DateTimeField(
         auto_now_add=True,
@@ -143,7 +151,7 @@ class Habit(models.Model):
             {
                 "is_pleasant": self.is_pleasant,
                 "related_habit": self.related_habit,
-                "reward": self.reward
+                "reward": self.reward,
             }
         )
 
@@ -154,5 +162,3 @@ class Habit(models.Model):
     @property
     def next_run_anchor(self):
         """Время первых напоминаний в сутки: 08:00, 12:48, 17:36 и далее каждые periodicity."""
-
-

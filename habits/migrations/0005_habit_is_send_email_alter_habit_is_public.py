@@ -6,18 +6,26 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('habits', '0004_habit_last_notified_at'),
+        ("habits", "0004_habit_last_notified_at"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='habit',
-            name='is_send_email',
-            field=models.BooleanField(default=False, help_text='Отправлять ли на почту', verbose_name='Отправлять на почту?'),
+            model_name="habit",
+            name="is_send_email",
+            field=models.BooleanField(
+                default=False,
+                help_text="Отправлять ли на почту",
+                verbose_name="Отправлять на почту?",
+            ),
         ),
         migrations.AlterField(
-            model_name='habit',
-            name='is_public',
-            field=models.BooleanField(default=False, help_text='Показывать другим пользователям', verbose_name='Публичная?'),
+            model_name="habit",
+            name="is_public",
+            field=models.BooleanField(
+                default=False,
+                help_text="Показывать другим пользователям",
+                verbose_name="Публичная?",
+            ),
         ),
     ]

@@ -1,10 +1,13 @@
 from rest_framework import serializers
 
 from habits.models import Habit
+
 from .validators import (
-    validate_reward_or_related,
+    validate_execution_time,
+    validate_periodicity,
     validate_pleasant_has_no_reward,
-    validate_related_is_pleasant, validate_periodicity, validate_execution_time,
+    validate_related_is_pleasant,
+    validate_reward_or_related,
 )
 
 
@@ -45,6 +48,7 @@ class HabitSerializer(serializers.ModelSerializer):
         привычками текущего пользователя — в списке для выбора нет
         чужих привычек; для анонимного запроса выбор пуст.
     """
+
     user = serializers.HiddenField(default=serializers.CurrentUserDefault())
     related_habit = serializers.StringRelatedField(read_only=True)
     related_habit_id = serializers.PrimaryKeyRelatedField(
@@ -55,14 +59,26 @@ class HabitSerializer(serializers.ModelSerializer):
         validators=[validate_related_is_pleasant],
     )
     periodicity = serializers.IntegerField(validators=[validate_periodicity])
-    execution_time = serializers.IntegerField(validators=[validate_execution_time])  # ← добавить
+    execution_time = serializers.IntegerField(
+        validators=[validate_execution_time]
+    )  # ← добавить
 
     class Meta:
         model = Habit
         fields = (
-            "id", "user", "action", "place", "time", "execution_time",
-            "periodicity", "is_pleasant", "related_habit", "related_habit_id",
-            "reward", "is_public", "is_send_email",
+            "id",
+            "user",
+            "action",
+            "place",
+            "time",
+            "execution_time",
+            "periodicity",
+            "is_pleasant",
+            "related_habit",
+            "related_habit_id",
+            "reward",
+            "is_public",
+            "is_send_email",
         )
         # указываем возможные Валидации на уровне всего сериализатора
         validators = [
@@ -70,7 +86,6 @@ class HabitSerializer(serializers.ModelSerializer):
             validate_pleasant_has_no_reward,
         ]
         read_only_fields = ("id",)
-
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
