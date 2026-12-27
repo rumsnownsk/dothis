@@ -17,8 +17,12 @@ COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 ENTRYPOINT ["bash", "/app/entrypoint.sh"]
 
-RUN mkdir -p /app/staticfiles /app/static /app/logs  \
-    && chmod -R 755 /app/staticfiles /app/static /app/logs
+# Пользователь в самом конце, плюс отдаём ему рабочие каталоги
+RUN adduser --disabled-password --gecos "" appuser \
+    && mkdir -p /app/staticfiles /app/static /app/logs /app/media \
+    && chown -R appuser:appuser /app/staticfiles /app/static /app/logs /app/media
+
+USER appuser
 
 EXPOSE 8000
 

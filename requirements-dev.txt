@@ -8,3 +8,4 @@ django-stubs==6.1.2
 djangorestframework-stubs==3.18.2
 types-PyYAML==6.0.12.20261103
 flake8==7.5.0
+celery-types

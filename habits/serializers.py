@@ -25,7 +25,7 @@ class HabitSerializer(serializers.ModelSerializer):
         fields = (
             "id", "user", "action", "place", "time", "execution_time",
             "periodicity", "is_pleasant", "related_habit", "related_habit_id",
-            "reward", "is_public",
+            "reward", "is_public", "is_send_email",
         )
         # указываем возможные Валидации на уровне всего сериализатора
         validators = [

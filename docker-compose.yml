@@ -42,8 +42,45 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  celery:
+    build: .
+    command: celery -A config worker --loglevel=warning
+    env_file: .env
+    environment:
+      DATABASE_HOST: postgres-shared
+      REDIS_HOST: redis
+    volumes:
+      - .:/app
+      - logs_volume:/app/logs
+    depends_on:
+      - redis
+    restart: unless-stopped
+    user: "1000:1000"
     networks:
-      - shared-net
+      default:
+        aliases:
+          - dothis-celery
+      shared-net:
+
+  beat:
+    build: .
+    command: celery -A config beat --loglevel=warning
+    env_file: .env
+    environment:
+      DATABASE_HOST: postgres-shared
+      REDIS_HOST: redis
+    volumes:
+      - .:/app
+      - logs_volume:/app/logs
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      default:
+      shared-net:
 
 volumes:
   static_volume:

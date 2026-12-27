@@ -55,6 +55,13 @@ class User(AbstractUser):
         verbose_name="Аватар",
         help_text="Ваше фото",
     )
+    tg_chat_id = models.CharField(
+        default="",
+        max_length=50,
+        blank=True,
+        verbose_name="Телеграм chat-id",
+        help_text="Telegram chat ID для отправки напоминаний",
+    )
 
     USERNAME_FIELD = "email"  # ← авторизация теперь по email
     REQUIRED_FIELDS = []

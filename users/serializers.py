@@ -37,7 +37,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         # password включаем в fields, а exclude убираем совсем
-        fields = ["id","email", "username","phone","city","avatar",]
+        fields = ["id","email", "username","phone","city","avatar","tg_chat_id"]
 
     def validate_username(self, value):
         # пустое значение нормализуем в NULL, чтобы не ловить «пустые» дубли

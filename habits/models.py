@@ -54,8 +54,12 @@ class Habit(models.Model):
         verbose_name="Время на выполнение (сек)",
         help_text="He больше 2 минут"
     )
+    last_notified_at = models.DateTimeField(null=True, blank=True)
     is_public = models.BooleanField(
-        default=False, verbose_name="Публичная", help_text="Показывать другим пользователям"
+        default=False, verbose_name="Публичная?", help_text="Показывать другим пользователям"
+    )
+    is_send_email = models.BooleanField(
+        default=False, verbose_name="Отправлять на почту?", help_text="Отправлять ли на почту"
     )
     created_at = models.DateTimeField(
         auto_now_add=True,
