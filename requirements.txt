@@ -18,3 +18,4 @@ redis==8.1.0
 packaging==24.2
 requests
 django-cors-headers
+drf-spectacular

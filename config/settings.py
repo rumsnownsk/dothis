@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'users',
     'habits',
     "corsheaders",
+    "drf_spectacular",
 ]
 
 MIDDLEWARE = [
@@ -134,8 +135,8 @@ MAILERS = {
         # 'BACKEND': 'django.core.mail.backends.console.EmailBackend',
         'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
         "OPTIONS": {
-            "host": "smtp.yandex.ru",
-            "port": 465,
+            "host": os.getenv("EMAIL_HOST", "smtp.yandex.ru"),
+            "port": int(os.getenv("EMAIL_PORT", 465)),
             "use_ssl": True,
             "username": os.environ.get("EMAIL_HOST_USER", ""),
             "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
@@ -156,13 +157,15 @@ CSRF_TRUSTED_ORIGINS = ["https://dothis.rumcode.ru"]
 
 MAX_EXECUTION_TIME = int(os.getenv("MAX_EXECUTION_TIME", 120))
 
-PAGE_SIZE = os.getenv("PAGE_SIZE", 5)
-MAX_PASE_SIZE = os.getenv("MAX_PASE_SIZE", 10)
+PAGE_SIZE = int(os.getenv("PAGE_SIZE", 5))
+MAX_PAGE_SIZE = int(os.getenv("MAX_PAGE_SIZE", 10))
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
 SIMPLE_JWT = {
@@ -195,6 +198,4 @@ LOGGING = {
 TELEGRAM_URL = "https://api.telegram.org/bot"
 TELEGRAM_TOKEN = os.getenv("BOT_TOKEN", "")
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-]
+CORS_ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",")
