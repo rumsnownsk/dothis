@@ -14,13 +14,11 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:6379"
     networks: [dothis-net]
 
   web:
     build: .
-    image: dothis-web
+    image: ${DOCKER_HUB_USERNAME}/dothis-web:${TAG:-latest}
     command: sh -c "gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 2 --timeout 120"
     env_file: .env
     environment:
@@ -38,8 +36,37 @@ services:
     restart: unless-stopped
     networks: [dothis-net]
 
+  celery:
+    build: .
+    image: ${DOCKER_HUB_USERNAME}/dothis-web:${TAG:-latest}
+    command: celery -A config worker --loglevel=warning
+    env_file: .env
+    environment:
+      DATABASE_HOST: db
+      REDIS_HOST: redis
+    volumes:
+      - logs_volume:/app/logs
+    depends_on: [ db, redis ]
+    restart: unless-stopped
+    user: "1000:1000"
+    networks: [ dothis-net ]
+
+  beat:
+    build: .
+    image: ${DOCKER_HUB_USERNAME}/dothis-web:${TAG:-latest}
+    command: celery -A config beat --loglevel=warning
+    env_file: .env
+    environment:
+      DATABASE_HOST: db
+      REDIS_HOST: redis
+    volumes:
+      - logs_volume:/app/logs
+    depends_on: [ db, redis ]
+    restart: unless-stopped
+    networks: [ dothis-net ]
+
   nginx:
-    image: dothis-nginx
+    image: ${DOCKER_HUB_USERNAME}/dothis-nginx:${TAG:-latest}
     build:
       context: ./nginx
     volumes:
@@ -51,38 +78,7 @@ services:
       - web
     restart: unless-stopped
     ports:
-      - "8000:8000"
-    networks: [dothis-net]
-
-  celery:
-    build: .
-    image: dothis-web
-    command: celery -A config worker --loglevel=warning
-    env_file: .env
-    environment:
-      DATABASE_HOST: db
-      REDIS_HOST: redis
-    volumes:
-      - .:/app
-      - logs_volume:/app/logs
-    depends_on: [db, redis]
-    restart: unless-stopped
-    user: "1000:1000"
-    networks: [dothis-net]
-
-  beat:
-    build: .
-    image: dothis-web
-    command: celery -A config beat --loglevel=warning
-    env_file: .env
-    environment:
-      DATABASE_HOST: db
-      REDIS_HOST: redis
-    volumes:
-      - .:/app
-      - logs_volume:/app/logs
-    depends_on: [db, redis]
-    restart: unless-stopped
+      - "8080:80"
     networks: [dothis-net]
 
 volumes:
