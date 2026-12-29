@@ -58,9 +58,10 @@ if tables == 0:
             )
         result = subprocess.run(
             ["psql", "-U", superuser, "-d", dbname, "-h", host, "-p", port],
-            input=sql, text=True,
+            input=sql,
             env={**os.environ, "PGPASSWORD": password},
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         if result.returncode != 0:
             print(result.stderr, file=sys.stderr)
