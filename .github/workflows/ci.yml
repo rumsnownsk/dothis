@@ -19,6 +19,7 @@ jobs:
             echo "Connection with VPS is OK"
             whoami
   build:
+    needs: ssh-test
     runs-on: ubuntu-latest
     env:
       SECRET_KEY: ${{ secrets.SECRET_KEY }}
@@ -29,27 +30,40 @@ jobs:
       - name: Log in to Docker hub
         run: echo ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }} | docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} --password-stdin
 
-      - name: Build Docker image
-        run: docker build -t ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} .
+      - name: Build image "dothis-web" and push to Docker Hub
+        run: |
+          docker build -t ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-web:${{ github.sha }} .
+          docker push ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-web:${{ github.sha }}
 
-      - name: Push Docker image to Docker Hub
-        run: docker push ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }}
-
-      - name: Build and push nginx image
+      - name: Build image "dothis-nginx" and push to Docker Hub
         run: |
           docker build -t ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:${{ github.sha }} ./nginx
           docker push ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:${{ github.sha }}
 
   deploy:
     needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
-      - name: Set up SSH
+      # 1. Берём ИМЕННО тот коммит, из которого собран образ
+      - name: Check out code (deployed commit)
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+
+      # 2. Кладём SSH-ключ в agent, чтобы работали scp и ssh
+      - name: Set up SSH key
         uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.SSH_CONNECT_TO_VPS }}
 
+      # 3. Копируем на VPS только то, что нужно для запуска
+      - name: Copy files to server
+        run: |
+          scp -o StrictHostKeyChecking=no docker-compose.yml ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }}:/home/rum/dothis/
+
+      # 4. Подтягиваем образы ровно этого коммита и поднимаем стек
       - name: Deploy to Server
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
@@ -57,21 +71,24 @@ jobs:
             
             git fetch origin main
             git reset --hard origin/main
-          
-            docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }}
-            docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis:${{ github.sha }} dothis-web
             
+            echo ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }} | docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} --password-stdin
+
+            docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-web:${{ github.sha }}
             docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:${{ github.sha }}
+
+            docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-web:${{ github.sha }} dothis-web
             docker tag ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:${{ github.sha }} dothis-nginx
-            
-            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
+           
+            docker compose up -d --wait
           EOF
 
       - name: Cleanup old images
         if: always()
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
-            docker builder prune -f -a
+            docker image prune -a -f
+            docker builder prune -a -f
             docker system df
             df -h
           EOF
