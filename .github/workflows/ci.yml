@@ -64,6 +64,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - uses: actions/checkout@v5
+
       # 1. Кладём SSH-ключ в agent, чтобы работали scp и ssh
       - name: Set up SSH key
         uses: webfactory/ssh-agent@v0.10.0
