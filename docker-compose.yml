@@ -68,7 +68,7 @@ services:
   nginx:
     image: ${DOCKER_HUB_USERNAME}/dothis-nginx:${TAG:-latest}
     volumes:
-      - ./nginx/default.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - static_volume:/app/staticfiles:ro
       - media_volume:/app/media:ro
       - logs_volume:/app/logs
