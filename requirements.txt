@@ -12,3 +12,10 @@ python-dotenv==1.2.4
 sqlparse==0.6.1
 transliterate==1.10.2
 pillow==13.0.0
+djangorestframework_simplejwt==5.5.1
+celery==5.7.0
+redis==8.1.0
+packaging==24.2
+requests
+django-cors-headers
+drf-spectacular

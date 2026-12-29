@@ -1,5 +1,7 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.db.models.functions import Lower
+
 
 class UserManager(BaseUserManager):
     """Менеджер пользователя, где username не нужен — только email."""
@@ -54,6 +56,13 @@ class User(AbstractUser):
         verbose_name="Аватар",
         help_text="Ваше фото",
     )
+    tg_chat_id = models.CharField(
+        default="",
+        max_length=50,
+        blank=True,
+        verbose_name="Телеграм chat-id",
+        help_text="Telegram chat ID для отправки напоминаний",
+    )
 
     USERNAME_FIELD = "email"  # ← авторизация теперь по email
     REQUIRED_FIELDS = []
@@ -67,6 +76,10 @@ class User(AbstractUser):
         indexes = [
             models.Index(fields=["last_login"]),
         ]
+        constraints = [
+            models.UniqueConstraint(Lower("email"), name="unique_email_ci"),
+            models.UniqueConstraint(Lower("username"), name="unique_username_ci"),
+        ]
 
     def __str__(self):
-        return f"Пользователь #{self.email}"
+        return f"{self.email}"
