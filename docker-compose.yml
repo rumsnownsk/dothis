@@ -1,10 +1,30 @@
 services:
+  db:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [dothis-net]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379"
+    networks: [dothis-net]
+
   web:
     build: .
     image: dothis-web
+    command: sh -c "gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 2 --timeout 120"
     env_file: .env
     environment:
-      DATABASE_HOST: postgres-shared
+      DATABASE_HOST: db
       REDIS_HOST: redis
       DUMP_SQL: /app/dothis.sql
     volumes:
@@ -12,17 +32,11 @@ services:
       - media_volume:/app/media
       - logs_volume:/app/logs
       - ./dothis.sql:/app/dothis.sql:ro
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
-    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
-    ports:
-      - "8000:8000"
-    networks:
-      default:
-        aliases:
-          - dothis-web
-      shared-net:
-        aliases:
-          - dothis-web
+    networks: [dothis-net]
 
   nginx:
     image: dothis-nginx
@@ -36,58 +50,47 @@ services:
     depends_on:
       - web
     restart: unless-stopped
-    networks:
-      - shared-net
-
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
     ports:
-      - "127.0.0.1:6379:6379"
+      - "8000:8000"
+    networks: [dothis-net]
 
   celery:
     build: .
+    image: dothis-web
     command: celery -A config worker --loglevel=warning
     env_file: .env
     environment:
-      DATABASE_HOST: postgres-shared
+      DATABASE_HOST: db
       REDIS_HOST: redis
     volumes:
       - .:/app
       - logs_volume:/app/logs
-    depends_on:
-      - redis
+    depends_on: [db, redis]
     restart: unless-stopped
     user: "1000:1000"
-    networks:
-      default:
-        aliases:
-          - dothis-celery
-      shared-net:
+    networks: [dothis-net]
 
   beat:
     build: .
+    image: dothis-web
     command: celery -A config beat --loglevel=warning
     env_file: .env
     environment:
-      DATABASE_HOST: postgres-shared
+      DATABASE_HOST: db
       REDIS_HOST: redis
     volumes:
       - .:/app
       - logs_volume:/app/logs
-    depends_on:
-      - redis
+    depends_on: [db, redis]
     restart: unless-stopped
-    networks:
-      default:
-      shared-net:
+    networks: [dothis-net]
 
 volumes:
+  postgres_data:
   static_volume:
   media_volume:
   logs_volume:
 
 networks:
-  shared-net:
-    external: true
-    name: shared-net
+  dothis-net:
+    driver: bridge

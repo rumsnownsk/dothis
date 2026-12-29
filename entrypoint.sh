@@ -3,10 +3,10 @@ set -e
 
 echo "=== DOTHIS entrypoint, роль: ${ROLE:-web} ==="
 
-if [ "${ROLE}" = "web" ]; then
+if [[ "$1" == *gunicorn* ]]; then
 
   echo "Жду postgres..."
-  until python -c "import socket; socket.create_connection(('${DATABASE_HOST:-postgres-shared}', ${DATABASE_PORT:-5432}), timeout=3)" 2>/dev/null; do
+  until python -c "import socket; socket.create_connection(('${DATABASE_HOST:-db}', ${DATABASE_PORT:-5432}), timeout=3)" 2>/dev/null; do
     sleep 1
   done
   echo "Postgres доступен"
@@ -19,7 +19,7 @@ try:
 except ImportError:
     import psycopg2 as psycopg
 
-host = os.environ.get("DATABASE_HOST", "postgres-shared")
+host = os.environ.get("DATABASE_HOST", "db")
 port = os.environ.get("DATABASE_PORT", "5432")
 superuser = os.environ.get("POSTGRES_USER", "postgres")
 password = os.environ["POSTGRES_PASSWORD"]
@@ -75,6 +75,9 @@ EOF
 
   echo "Применяю миграции..."
   python manage.py migrate --noinput
+
+  echo "Собираю статику..."
+  python manage.py collectstatic --noinput
 fi
 
 exec "$@"
