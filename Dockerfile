@@ -19,8 +19,7 @@ ENTRYPOINT ["bash", "/app/entrypoint.sh"]
 
 # Пользователь в самом конце, плюс отдаём ему рабочие каталоги
 RUN adduser --disabled-password --gecos "" appuser \
-    && mkdir -p /app/staticfiles /app/static /app/logs /app/media \
-    && chown -R appuser:appuser /app/staticfiles /app/static /app/logs /app/media
+    && chown -R appuser:appuser /app
 
 USER appuser
 
