@@ -23,8 +23,51 @@ jobs:
           script: |
             echo "✅ Connection with VPS is OK"
             whoami
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install flake8
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run flake8
+        run: flake8 .
+  test:
+    needs:
+      - lint
+      - ssh-test
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python manage.py test
   build:
-    needs: ssh-test
+    needs:
+      - ssh-test
+      - test
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     env:
@@ -59,7 +102,9 @@ jobs:
           docker push ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:latest
 
   deploy:
-    needs: build
+    needs:
+      - build
+      - test
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
@@ -72,16 +117,14 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_CONNECT_TO_VPS }}
 
-      # 2. Копируем на VPS свежий compose-файл
-      - name: Copy files to server
-        run: |
-          scp -o StrictHostKeyChecking=no docker-compose.yml ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }}:/home/rum/dothis/
-
       # 3. Поднимаем стек — compose сам скачает образы latest с Docker Hub
       - name: Deploy to Server
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
-            cd /home/rum/dothis
+            cd ~/dothis
+            
+            git fetch origin main
+            git reset --hard origin/main
             
             docker image prune -a -f --filter label=project=dothis
             
