@@ -72,7 +72,7 @@ jobs:
   build:
     needs:
       - ssh-test
-      - test
+      - tests
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     env:
@@ -109,7 +109,7 @@ jobs:
   deploy:
     needs:
       - build
-      - test
+      - tests
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
