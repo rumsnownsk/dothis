@@ -23,8 +23,57 @@ jobs:
           script: |
             echo "✅ Connection with VPS is OK"
             whoami
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install flake8
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run flake8
+        run: flake8 .
+  tests:
+    needs:
+      - lint
+      - ssh-test
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+      DEBUG: "True"
+      ALLOWED_HOSTS: "localhost,127.0.0.1"
+      CORS_ALLOWED_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
+      CSRF_TRUSTED_ORIGINS: "http://localhost:8080,http://127.0.0.1:8080"
+
+      CACHE: "False"
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python manage.py test
   build:
-    needs: ssh-test
+    needs:
+      - ssh-test
+      - tests
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     env:
@@ -59,7 +108,9 @@ jobs:
           docker push ${{ secrets.DOCKER_HUB_USERNAME }}/dothis-nginx:latest
 
   deploy:
-    needs: build
+    needs:
+      - build
+      - tests
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
@@ -72,21 +123,23 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_CONNECT_TO_VPS }}
 
-      # 2. Копируем на VPS свежий compose-файл
-      - name: Copy files to server
-        run: |
-          scp -o StrictHostKeyChecking=no docker-compose.yml ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }}:/home/rum/dothis/
-
       # 3. Поднимаем стек — compose сам скачает образы latest с Docker Hub
       - name: Deploy to Server
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
-            cd /home/rum/dothis
+            cd ~/dothis
+            
+            git fetch origin main
+            git reset --hard origin/main
             
             docker image prune -a -f --filter label=project=dothis
-            docker builder prune -a -f
             
             echo ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }} | docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} --password-stdin
+            docker compose run --rm web python manage.py migrate --noinput
+            docker compose run --rm web python manage.py collectstatic --noinput
+
+            docker compose pull
+            
             docker compose up -d --wait
           EOF
 
@@ -95,7 +148,6 @@ jobs:
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
             docker image prune -a -f --filter label=project=dothis
-            docker builder prune -a -f
             docker system df
             df -h
           EOF
