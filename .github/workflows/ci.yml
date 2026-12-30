@@ -84,9 +84,13 @@ jobs:
             cd /home/rum/dothis
             
             docker image prune -a -f --filter label=project=dothis
-            docker builder prune -a -f
             
             echo ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }} | docker login -u ${{ secrets.DOCKER_HUB_USERNAME }} --password-stdin
+            docker compose run --rm web python manage.py migrate --noinput
+            docker compose run --rm web python manage.py collectstatic --noinput
+
+            docker compose pull
+            
             docker compose up -d --wait
           EOF
 
@@ -95,7 +99,6 @@ jobs:
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
             docker image prune -a -f --filter label=project=dothis
-            docker builder prune -a -f
             docker system df
             df -h
           EOF
