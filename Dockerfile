@@ -13,14 +13,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-COPY entrypoint.sh /app/entrypoint.sh
-RUN chmod +x /app/entrypoint.sh
-ENTRYPOINT ["bash", "/app/entrypoint.sh"]
-
-# Пользователь в самом конце, плюс отдаём ему рабочие каталоги
+# Пользователь и рабочие каталоги с правильными правами — до переключения USER
 RUN adduser --disabled-password --gecos "" appuser \
+    && mkdir -p /app/staticfiles /app/media /app/logs \
     && chown -R appuser:appuser /app
-
 USER appuser
 
 EXPOSE 8000
